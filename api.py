@@ -3,9 +3,19 @@ from pydantic import BaseModel
 
 from answer import answer_question, retrieve_best_chunk
 
+from pathlib import Path
+
+from fastapi.responses import FileResponse
+
 
 app = FastAPI(title="校园服务问答助手")
 
+BASE_DIR = Path(__file__).parent
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(BASE_DIR / "static" / "index.html")
 
 class AskRequest(BaseModel):
     question: str

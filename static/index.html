@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>校园服务问答助手</title>
+  <style>
+    :root {
+      --primary: #0E6E62;
+      --primary-dark: #0b5a50;
+      --border: #c7ded8;
+      --muted: #68807a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 32px 16px;
+      background: #edf4f2;
+      color: #1c2b28;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+
+    .page {
+      width: min(780px, 100%);
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 18px 50px rgba(14, 110, 98, 0.14);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 24px 28px;
+      background: linear-gradient(135deg, #0E6E62, #169383);
+      color: #ffffff;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.88;
+    }
+
+    .messages {
+      height: 430px;
+      padding: 24px 28px;
+      overflow-y: auto;
+      background: #f7faf9;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message {
+      max-width: 82%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .user .bubble {
+      background: var(--primary);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .assistant .bubble {
+      background: #ffffff;
+      border: 1px solid #dbe8e4;
+      border-bottom-left-radius: 4px;
+    }
+
+    .error .bubble {
+      background: #fff5f3;
+      border-color: #f0c2bd;
+      color: #a43a2d;
+    }
+
+    .meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .suggestions {
+      padding: 12px 28px;
+      background: #ffffff;
+      border-top: 1px solid #e8f0ed;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #f2f9f7;
+      color: var(--primary);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .chip:hover {
+      background: #e2f3ef;
+    }
+
+    .composer {
+      padding: 16px 28px 24px;
+      background: #ffffff;
+      display: flex;
+      gap: 10px;
+    }
+
+    .composer input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .composer input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(14, 110, 98, 0.12);
+    }
+
+    .composer button {
+      padding: 0 22px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .composer button:hover {
+      background: var(--primary-dark);
+    }
+
+    .composer button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 560px) {
+      .messages {
+        height: 52vh;
+        padding: 18px;
+      }
+
+      header,
+      .suggestions,
+      .composer {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .message {
+        max-width: 92%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <h1>校园服务问答助手</h1>
+      <p>基于《校园服务常见问题》资料回答</p>
+    </header>
+
+    <section id="messages" class="messages">
+      <div class="message assistant">
+        <div class="bubble">你好，可以问我图书馆、机房、校园网和办公时间的问题。</div>
+      </div>
+    </section>
+
+    <div class="suggestions">
+      <button type="button" class="chip">图书馆周末几点开门？</button>
+      <button type="button" class="chip">借的书最晚多久要还？</button>
+      <button type="button" class="chip">图书馆可以带饮料进去吗？</button>
+    </div>
+
+    <form id="ask-form" class="composer">
+      <input
+        id="question-input"
+        type="text"
+        placeholder="请输入问题，例如：校园网密码忘了怎么办？"
+        autocomplete="off"
+      >
+      <button id="ask-button" type="submit">提问</button>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById("ask-form");
+    const input = document.getElementById("question-input");
+    const button = document.getElementById("ask-button");
+    const messages = document.getElementById("messages");
+
+    function addMessage(role, text, metaText = "") {
+      const wrapper = document.createElement("div");
+      wrapper.className = `message ${role}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      wrapper.appendChild(bubble);
+
+      if (metaText) {
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = metaText;
+        wrapper.appendChild(meta);
+      }
+
+      messages.appendChild(wrapper);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function askQuestion(question) {
+      if (button.disabled) {
+        return;
+      }
+
+      addMessage("user", question);
+      button.disabled = true;
+      button.textContent = "回答中...";
+
+      try {
+        const response = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: question }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          const detail = typeof data.detail === "string"
+            ? data.detail
+            : "请求参数有误。";
+          addMessage("assistant error", detail);
+          return;
+        }
+
+        const sourceText = data.source
+          ? `来源：${data.source}`
+          : "来源：无匹配资料";
+        const metaText = `${sourceText} · 检索分数：${data.score}`;
+
+        addMessage("assistant", data.answer, metaText);
+      } catch (error) {
+        addMessage("assistant error", "无法连接服务，请确认后端已经启动。");
+      } finally {
+        button.disabled = false;
+        button.textContent = "提问";
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const question = input.value.trim();
+      if (!question) {
+        return;
+      }
+
+      input.value = "";
+      await askQuestion(question);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => askQuestion(chip.textContent));
+    });
+  </script>
+</body>
+</html>
