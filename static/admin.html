@@ -389,7 +389,7 @@
         row.appendChild(statusCell);
 
         row.appendChild(createCell(record.source || "—"));
-        row.appendChild(createCell(String(record.score)));
+        row.appendChild(createCell(Number(record.score).toFixed(4)));
         row.appendChild(createCell(formatTime(record.created_at)));
 
         recordsBody.appendChild(row);

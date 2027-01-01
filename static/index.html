@@ -523,7 +523,7 @@
       addMessage(
         role,
         text,
-        `${sourceText} · 检索分数：${record.score} · ${statusText}`
+        `${sourceText} · 检索分数：${Number(record.score).toFixed(4)} · ${statusText}`
       );
     }
 
