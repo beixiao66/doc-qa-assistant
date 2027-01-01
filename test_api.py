@@ -43,12 +43,21 @@ class TestQaApi(unittest.TestCase):
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
     @patch("api.answer_question")
+    @patch("api.retrieve_best_chunk_semantic")
     def test_ask_returns_answer_and_source(
-        self,
-        mock_answer,
-        mock_get_conversation,
-        mock_save_record,
+            self,
+            mock_retrieve,
+            mock_answer,
+            mock_get_conversation,
+            mock_save_record,
     ):
+        mock_retrieve.return_value = (
+            0.8130,
+            {
+                "title": "图书馆",
+                "text": "周末 9:00–18:00 开放。",
+            },
+        )
         mock_answer.return_value = "周末 9:00–18:00 开放。\n出处：图书馆"
         mock_get_conversation.return_value = {"id": 1}
         mock_save_record.return_value = {"id": 99}
@@ -69,23 +78,33 @@ class TestQaApi(unittest.TestCase):
         self.assertEqual(body["question"], "图书馆周末几点开门？")
         self.assertIn("9:00–18:00", body["answer"])
         self.assertEqual(body["source"], "图书馆")
-        self.assertEqual(body["score"], 14)
+        self.assertEqual(body["score"], 0.813)
         self.assertEqual(body["status"], "answered")
         mock_answer.assert_called_once()
+        mock_retrieve.assert_called_once_with("图书馆周末几点开门？")
 
         saved = mock_save_record.call_args.kwargs
         self.assertEqual(saved["status"], "answered")
         self.assertEqual(saved["source"], "图书馆")
-        self.assertEqual(saved["score"], 14)
+        self.assertEqual(saved["score"], 0.813)
         self.assertIsNotNone(saved["answered_at"])
 
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
+    @patch("api.retrieve_best_chunk_semantic")
     def test_ask_saves_no_match_record(
-        self,
-        mock_get_conversation,
-        mock_save_record,
+            self,
+            mock_retrieve,
+            mock_get_conversation,
+            mock_save_record,
     ):
+        mock_retrieve.return_value = (
+            0.0,
+            {
+                "title": "图书馆",
+                "text": "周末 9:00–18:00 开放。",
+            },
+        )
         mock_get_conversation.return_value = {"id": 1}
         mock_save_record.return_value = {"id": 100}
 
@@ -104,6 +123,7 @@ class TestQaApi(unittest.TestCase):
         self.assertIsNone(body["source"])
         self.assertEqual(body["score"], 0)
         self.assertEqual(body["status"], "no_match")
+        mock_retrieve.assert_called_once_with("今天食堂中午吃什么？")
 
         saved = mock_save_record.call_args.kwargs
         self.assertEqual(saved["status"], "no_match")
@@ -115,12 +135,21 @@ class TestQaApi(unittest.TestCase):
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
     @patch("api.answer_question")
+    @patch("api.retrieve_best_chunk_semantic")
     def test_ask_trims_question_before_answering(
-        self,
-        mock_answer,
-        mock_get_conversation,
-        mock_save_record,
+            self,
+            mock_retrieve,
+            mock_answer,
+            mock_get_conversation,
+            mock_save_record,
     ):
+        mock_retrieve.return_value = (
+            0.8061,
+            {
+                "title": "校园网",
+                "text": "可通过学校信息门户重置密码。",
+            },
+        )
         mock_answer.return_value = "回答"
         mock_get_conversation.return_value = {"id": 1}
         mock_save_record.return_value = {"id": 101}
@@ -141,6 +170,7 @@ class TestQaApi(unittest.TestCase):
 
         called_question = mock_answer.call_args[0][0]
         self.assertEqual(called_question, "校园网密码忘了怎么办？")
+        mock_retrieve.assert_called_once_with("校园网密码忘了怎么办？")
 
         saved = mock_save_record.call_args.kwargs
         self.assertEqual(saved["question"], "校园网密码忘了怎么办？")
@@ -169,12 +199,21 @@ class TestQaApi(unittest.TestCase):
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
     @patch("api.answer_question", side_effect=RuntimeError("timeout"))
+    @patch("api.retrieve_best_chunk_semantic")
     def test_ask_saves_error_record_when_model_fails(
         self,
+        mock_retrieve,
         mock_answer,
         mock_get_conversation,
         mock_save_record,
     ):
+        mock_retrieve.return_value = (
+            0.8130,
+            {
+                "title": "图书馆",
+                "text": "周末 9:00–18:00 开放。",
+            },
+        )
         mock_get_conversation.return_value = {"id": 1}
         mock_save_record.return_value = {"id": 102}
 

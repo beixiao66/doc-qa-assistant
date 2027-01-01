@@ -1,0 +1,3 @@
+ALTER TABLE qa_records
+ALTER COLUMN score TYPE NUMERIC(8, 4)
+USING score::NUMERIC(8, 4);

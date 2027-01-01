@@ -1,6 +1,7 @@
 from answer import answer_question
 from chunk_docs import split_into_chunks
-from retrieve import DOCUMENT_PATH, rank_chunks
+from retrieve import DOCUMENT_PATH
+from semantic_retrieve import rank_chunks_semantic
 
 
 EVAL_CASES = [
@@ -86,14 +87,17 @@ def evaluate():
         question = case["question"]
         expected_source = case["expected_source"]
 
-        best_score, best_chunk = rank_chunks(question, chunks)[0]
+        best_score, best_chunk = rank_chunks_semantic(question)[0]
         retrieval_hit = (
             best_score > 0 and best_chunk["title"] == expected_source
         )
         if retrieval_hit:
             retrieval_hits += 1
 
-        answer_text = answer_question(question)
+        answer_text = answer_question(
+            question,
+            retrieval=(best_score, best_chunk),
+        )
 
         reasons = []
         if case["should_abstain"]:
@@ -115,7 +119,7 @@ def evaluate():
 
         print(f"[{status}] {index}. {question}")
         print(
-            f"  检索：{best_chunk['title']} {best_score} 分"
+            f"  检索：{best_chunk['title']} {best_score:.4f} 分"
             f"（{'命中' if retrieval_hit else '未命中'}）"
         )
         print(f"  回答：{preview}")

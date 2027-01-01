@@ -10,7 +10,8 @@
 
 - 按 Markdown 二级标题（`## `）切分知识块
 - 使用 `@cache` 缓存知识块，避免重复读取和切分
-- 字符二元组 + 主题关键词检索
+- 关键词检索与 Embedding 语义检索
+- API 默认使用 Embedding 语义检索
 - 只把检索到的资料交给模型，减少幻觉
 - 回答标注出处
 - 资料不足时返回固定拒答内容
@@ -34,7 +35,7 @@
 ### 工程化
 
 - FastAPI 接口 + Swagger 文档
-- 28 个单元测试，使用 `unittest.mock.patch` 隔离数据库和模型调用
+- 33 个单元测试，使用 `unittest.mock.patch` 隔离数据库和模型调用
 - 10 道题的端到端评测脚本，包含可回答题和不可回答题
 - 独立的 SQL 建表和种子数据脚本
 - Git 版本管理
@@ -63,9 +64,13 @@ FastAPI  api.py
         │
         ├── 用户与会话接口 ──→ history_service.py ──→ SQLAlchemy Session
         │                                              │
-        ├── /ask 问答接口                              ▼
-        │      ├── retrieve.py  检索知识块       PostgreSQL 16（Docker）
-        │      ├── answer.py    调用 qwen-plus         │
+        ├── /ask 问答接口                               ▼
+        │      ├── retrieve.py                      关键词检索
+        │      ├── semantic_retrieve.py            Embedding 语义检索
+        │      ├── answer.py                        调用 qwen-plus
+        │      │                                        │
+        │      │                                        ▼
+        │      │                               PostgreSQL 16（Docker）
         │      └── 保存问答记录 ───────────────────────┘
         │
         └── /admin/unresolved 未解决问题查询
@@ -100,7 +105,8 @@ doc-qa-assistant/
 │   └── campus_faq.md          练习用校园知识文档
 ├── sql/
 │   ├── 001_create_tables.sql  三张表的建表脚本
-│   └── 002_seed_data.sql      演示数据
+│   ├── 002_seed_data.sql      演示数据
+│   └── 003_change_score_to_decimal.sql
 ├── static/
 │   ├── index.html             聊天界面（用户、会话历史、问答）
 │   └── admin.html             未解决问题管理台
@@ -108,12 +114,18 @@ doc-qa-assistant/
 ├── api.py                     FastAPI 接口
 ├── chunk_docs.py              Markdown 切块
 ├── retrieve.py                检索与打分
+├── semantic_retrieve.py       Embedding 语义检索
 ├── database.py                数据库引擎和 Session 工厂
 ├── models.py                  ORM 模型：User / Conversation / QaRecord
 ├── history_service.py         会话与问答记录的增删查业务函数
 ├── evaluate.py                10 题端到端评测
 ├── test_retrieval.py          切块与检索单元测试（9 个）
 ├── test_api.py                API 单元测试（19 个）
+├── test_semantic_retrieve.py  语义检索单元测试（5 个）
+├── compare_retrieval.py       关键词与语义检索对比脚本
+├── embedding_check.py         Embedding 接口验证脚本
+├── threshold_check.py         相似度阈值观察脚本
+├── semantic_answer_check.py   语义检索回答验证脚本
 ├── db_check.py                数据库连接验证脚本
 ├── orm_check.py               ORM 映射验证脚本
 ├── history_check.py           ORM 新增/删除/级联验证脚本
@@ -153,7 +165,7 @@ doc-qa-assistant/
 | `question` | `TEXT` 非空 | 用户问题 |
 | `answer` | `TEXT` 可空 | 模型回答，异常时为 `NULL` |
 | `source` | `VARCHAR(100)` 可空 | 检索来源标题 |
-| `score` | `INTEGER` 默认 0 | 检索分数 |
+| `score` | `NUMERIC(8, 4)` 默认 0 | 关键词分数或语义相似度 |
 | `status` | `VARCHAR(30)` 带 `CHECK` | 回答状态 |
 | `created_at` | `TIMESTAMPTZ` 默认 `NOW()` | 提问开始时间 |
 | `answered_at` | `TIMESTAMPTZ` 可空 | 回答完成时间 |
@@ -314,16 +326,42 @@ docker exec doc-qa-postgres psql -U docqa -d doc_qa -c "TRUNCATE qa_records, con
 
 ## 检索方案
 
-当前使用可解释的轻量检索基线：
+项目目前支持两种检索方式。
+
+### 关键词检索
+
+`retrieve.py` 使用可解释的轻量检索基线：
 
 1. 将问题和知识块切成相邻两字的二元组；
 2. 统计共有二元组数量作为字面得分；
-3. 用 `TOPIC_KEYWORDS` 主题词表识别所属主题，同一主题加 10 分；
-4. 取总分最高的知识块作为唯一参考资料。
+3. 使用 `TOPIC_KEYWORDS` 识别主题，同一主题加 10 分；
+4. 取总分最高的知识块。
 
-优点：简单、透明、无额外依赖、可离线运行。
+优点是简单、透明、无额外费用，并且可以离线运行。
 
-局限：依赖手工维护的主题词表，遇到词表之外的全新说法可能检索失败。后续计划用文本向量模型做语义检索，并与当前方案做评测对比。
+### Embedding 语义检索
+
+`semantic_retrieve.py` 使用阿里云百炼 `text-embedding-v3`：
+
+1. 将问题和知识块分别转换为向量；
+2. 使用余弦相似度计算问题与知识块的语义相关性；
+3. 按相似度从高到低排序；
+4. API 默认使用排名第一的知识块作为参考资料。
+
+语义检索可以理解“借书可以借多久”和“借阅期限”等不同说法，但相似度高不代表资料一定包含答案。因此最终是否拒答，仍由模型根据参考资料判断。
+
+当前 API 流程为：
+
+```text
+用户问题
+  ↓
+Embedding 语义检索
+  ↓
+取最相关知识块
+  ↓
+交给 qwen-plus 判断并回答
+  ↓
+资料不足时返回“资料中没有相关信息”
 
 ## 评测
 
@@ -345,8 +383,9 @@ docker exec doc-qa-postgres psql -U docqa -d doc_qa -c "TRUNCATE qa_records, con
 | 初始基线 | 8/10 | 7/10 | 二元组字面检索 + 初版提示词 |
 | 强化提示词 | 8/10 | 8/10 | 要求保留完整时间范围，修复漏答 18:00 |
 | 增加主题检索 | 10/10 | 10/10 | 将“借书、还书、续借”等映射到图书馆主题 |
+| 接入语义检索 | 10/10 | 10/10 | 使用 `text-embedding-v3`，API 默认切换为语义检索 |
 
-V2 的数据库改造不改变检索和回答逻辑，评测结果保持不变。
+V2 的数据库改造保留了原有检索逻辑；后续 V3 接入 Embedding 语义检索，API 默认使用语义检索。
 
 注意：评测集规模很小且由作者自建，且部分失败案例参与了后续调优，它只能说明这 10 道题的表现，不代表模型泛化准确率。
 
@@ -356,19 +395,29 @@ V2 的数据库改造不改变检索和回答逻辑，评测结果保持不变�
 .venv\Scripts\python.exe -m unittest discover -v
 ```
 
-当前共 28 个测试全部通过：
+当前共 33 个测试全部通过：
 
 - `test_retrieval.py`：9 个，覆盖 Markdown 切块、二元组、主题识别、排序、无关问题 0 分；
 - `test_api.py`：19 个，覆盖健康检查、提问与保存、状态判断、错误处理、用户列表、会话创建、历史查询、管理接口和异常状态码。
+- `test_semantic_retrieve.py`：5 个，覆盖余弦相似度、零向量、语义排序和浮点数比较。
 
 单元测试不依赖真实数据库和模型：通过 `unittest.mock.patch` 替换数据库函数和模型调用，运行时间约 0.1 秒。
+
+## 开发辅助脚本
+
+以下脚本用于开发阶段的手动验证，不会被 `unittest discover` 自动执行：
+
+- `embedding_check.py`：验证百炼 Embedding 接口是否可用；
+- `compare_retrieval.py`：比较关键词检索和语义检索的命中情况；
+- `threshold_check.py`：观察无关问题的语义相似度；
+- `semantic_answer_check.py`：验证模型能否正确回答或拒答。
 
 ## 已知限制
 
 - 尚未实现登录认证：前端通过演示下拉框切换用户，后端信任请求参数，不适用于真实多用户生产环境；
 - 管理后台和 `/admin/unresolved` 接口目前没有管理员权限控制；
 - 知识库只有一份虚构文档，不能代表真实企业文档规模；
-- 检索依赖人工主题词表，跨章节、多跳问题可能回答不完整；
+- 关键词检索依赖人工主题词表；语义检索仍可能把相似但无答案的问题判为相关；
 - 只取 Top-1 知识块交给模型；
 - 尚无数据库迁移工具（如 Alembic），表结构由 SQL 脚本手动管理；
 - 数据保存在本地 Docker 容器中，删掉容器会丢失数据（可用 SQL 脚本重建）；
@@ -379,7 +428,7 @@ V2 的数据库改造不改变检索和回答逻辑，评测结果保持不变�
 
 - 登录注册与 JWT 身份认证，历史记录严格按当前登录用户隔离
 - 管理员角色权限控制
-- 文本 Embedding 语义检索、混合检索与重排序
+- 混合检索与重排序
 - 多文档上传、解析与管理
 - 扩充评测集，区分开发集和独立测试集
 - Docker Compose 一键启动、Linux 部署与 CI 自动测试

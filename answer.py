@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 from retrieve import load_chunks, rank_chunks
+from semantic_retrieve import rank_chunks_semantic
 
 
 load_dotenv()
@@ -48,6 +49,10 @@ def build_user_prompt(question, chunk):
 def retrieve_best_chunk(question):
     chunks = load_chunks()
     ranked = rank_chunks(question, chunks)
+    return ranked[0]
+
+def retrieve_best_chunk_semantic(question):
+    ranked = rank_chunks_semantic(question)
     return ranked[0]
 
 def answer_question(question, retrieval=None):

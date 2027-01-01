@@ -5,7 +5,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from answer import answer_question, retrieve_best_chunk
+from answer import (
+    answer_question,
+    retrieve_best_chunk_semantic,
+)
 from history_service import (
     create_conversation,
     get_conversation,
@@ -42,7 +45,7 @@ class AskResponse(BaseModel):
     question: str
     answer: str
     source: str | None
-    score: int
+    score: float
     status: str
 
 
@@ -64,7 +67,7 @@ class QaRecordResponse(BaseModel):
     question: str
     answer: str | None
     source: str | None
-    score: int
+    score: float
     status: str
     created_at: datetime
     answered_at: datetime | None
@@ -85,7 +88,7 @@ def health():
     return {"status": "ok"}
 
 
-def determine_status(best_score: int, answer: str) -> str:
+def determine_status(best_score: float, answer: str) -> str:
     if best_score == 0:
         return "no_match"
     if "资料中没有相关信息" in answer:
@@ -107,7 +110,7 @@ def ask(request: AskRequest):
 
     started_at = datetime.now(timezone.utc)
 
-    retrieval = retrieve_best_chunk(question)
+    retrieval = retrieve_best_chunk_semantic(question)
     best_score, best_chunk = retrieval
     source = best_chunk["title"] if best_score > 0 else None
 

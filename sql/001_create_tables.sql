@@ -17,7 +17,7 @@ CREATE TABLE qa_records (
     question TEXT NOT NULL,
     answer TEXT,
     source VARCHAR(100),
-    score INTEGER NOT NULL DEFAULT 0,
+    score NUMERIC(8, 4) NOT NULL DEFAULT 0,
     status VARCHAR(30) NOT NULL CHECK (
         status IN ('answered', 'no_match', 'insufficient_info', 'error')
     ),
