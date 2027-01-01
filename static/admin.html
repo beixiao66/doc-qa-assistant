@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>未解决问题管理台 · 校园服务问答助手</title>
+  <style>
+    :root {
+      --primary: #0E6E62;
+      --primary-dark: #0b5a50;
+      --border: #d5e5e1;
+      --muted: #68807a;
+      --bg: #edf4f2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      min-height: 100vh;
+      background: var(--bg);
+      color: #1c2b28;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+
+    button,
+    a {
+      font-family: inherit;
+    }
+
+    .page {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+    }
+
+    .topbar {
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      background: linear-gradient(135deg, #0E6E62, #169383);
+      color: #ffffff;
+      border-radius: 20px 20px 0 0;
+    }
+
+    .topbar h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+
+    .topbar p {
+      margin: 0;
+      font-size: 14px;
+      opacity: 0.88;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .actions button,
+    .actions a {
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .actions button {
+      border: none;
+      background: #ffffff;
+      color: var(--primary-dark);
+    }
+
+    .actions button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .actions a {
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      color: #ffffff;
+    }
+
+    .notice {
+      margin: 16px 0;
+      padding: 12px 16px;
+      border: 1px solid #f0dfad;
+      border-radius: 12px;
+      background: #fff8e6;
+      color: #7a5b12;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .summary {
+      margin: 16px 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-card {
+      padding: 16px 18px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .summary-label {
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .summary-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1c2b28;
+    }
+
+    .summary-value.status-no-match {
+      color: #a45a00;
+    }
+
+    .summary-value.status-insufficient {
+      color: #1c5d99;
+    }
+
+    .summary-value.status-error {
+      color: #a43a2d;
+    }
+
+    .table-card {
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 18px 50px rgba(14, 110, 98, 0.14);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 920px;
+      border-collapse: collapse;
+    }
+
+    th {
+      padding: 13px 14px;
+      background: #f4faf8;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #edf3f1;
+      font-size: 14px;
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .question-cell {
+      min-width: 240px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .badge.status-no-match {
+      background: #fff3e0;
+      color: #a45a00;
+    }
+
+    .badge.status-insufficient {
+      background: #eef6ff;
+      color: #1c5d99;
+    }
+
+    .badge.status-error {
+      background: #fff0ee;
+      color: #a43a2d;
+    }
+
+    .empty-tip,
+    .error-tip {
+      margin: 0;
+      padding: 32px 20px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .empty-tip {
+      color: var(--muted);
+    }
+
+    .error-tip {
+      color: #a43a2d;
+    }
+
+    [hidden] {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 12px;
+      }
+
+      .topbar {
+        flex-direction: column;
+        padding: 20px;
+      }
+
+      .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <h1>未解决问题管理台</h1>
+        <p>集中查看未匹配资料、资料不足和系统异常的问题，便于补充知识库和排查故障</p>
+      </div>
+      <div class="actions">
+        <button id="refresh-button" type="button">刷新数据</button>
+        <a href="/">返回问答</a>
+      </div>
+    </header>
+
+    <p class="notice">
+      当前版本尚未接入管理员登录，此页面仅用于本地演示。接入认证后，只有管理员才能访问该页面和对应接口。
+    </p>
+
+    <section id="summary" class="summary"></section>
+
+    <section class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>编号</th>
+              <th>用户</th>
+              <th>会话</th>
+              <th>问题</th>
+              <th>状态</th>
+              <th>检索来源</th>
+              <th>分数</th>
+              <th>提问时间</th>
+            </tr>
+          </thead>
+          <tbody id="records-body"></tbody>
+        </table>
+      </div>
+      <p id="empty-tip" class="empty-tip" hidden>暂无未解决问题。</p>
+      <p id="error-tip" class="error-tip" hidden></p>
+    </section>
+  </main>
+
+  <script>
+    const STATUS_META = {
+      no_match: { label: "未匹配资料", className: "status-no-match" },
+      insufficient_info: { label: "资料不足", className: "status-insufficient" },
+      error: { label: "系统异常", className: "status-error" },
+    };
+
+    const summaryEl = document.getElementById("summary");
+    const recordsBody = document.getElementById("records-body");
+    const emptyTip = document.getElementById("empty-tip");
+    const errorTip = document.getElementById("error-tip");
+    const refreshButton = document.getElementById("refresh-button");
+
+    function formatTime(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        return "—";
+      }
+      return date.toLocaleString("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function createSummaryCard(label, value, className = "") {
+      const card = document.createElement("div");
+      card.className = "summary-card";
+
+      const labelEl = document.createElement("div");
+      labelEl.className = "summary-label";
+      labelEl.textContent = label;
+
+      const valueEl = document.createElement("div");
+      valueEl.className = `summary-value ${className}`;
+      valueEl.textContent = String(value);
+
+      card.appendChild(labelEl);
+      card.appendChild(valueEl);
+      return card;
+    }
+
+    function renderSummary(records) {
+      const counts = {
+        no_match: 0,
+        insufficient_info: 0,
+        error: 0,
+      };
+
+      records.forEach((record) => {
+        if (counts[record.status] !== undefined) {
+          counts[record.status] += 1;
+        }
+      });
+
+      summaryEl.innerHTML = "";
+      summaryEl.appendChild(createSummaryCard("全部未解决", records.length));
+      summaryEl.appendChild(
+        createSummaryCard("未匹配资料", counts.no_match, "status-no-match")
+      );
+      summaryEl.appendChild(
+        createSummaryCard("资料不足", counts.insufficient_info, "status-insufficient")
+      );
+      summaryEl.appendChild(
+        createSummaryCard("系统异常", counts.error, "status-error")
+      );
+    }
+
+    function createCell(text, className = "") {
+      const cell = document.createElement("td");
+      if (className) {
+        cell.className = className;
+      }
+      cell.textContent = text;
+      return cell;
+    }
+
+    function renderTable(records) {
+      recordsBody.innerHTML = "";
+      emptyTip.hidden = records.length !== 0;
+
+      records.forEach((record) => {
+        const row = document.createElement("tr");
+        const meta = STATUS_META[record.status] || {
+          label: record.status,
+          className: "",
+        };
+
+        row.appendChild(createCell(String(record.id)));
+        row.appendChild(createCell(record.username));
+        row.appendChild(createCell(record.conversation_title));
+        row.appendChild(createCell(record.question, "question-cell"));
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `badge ${meta.className}`;
+        badge.textContent = meta.label;
+        statusCell.appendChild(badge);
+        row.appendChild(statusCell);
+
+        row.appendChild(createCell(record.source || "—"));
+        row.appendChild(createCell(String(record.score)));
+        row.appendChild(createCell(formatTime(record.created_at)));
+
+        recordsBody.appendChild(row);
+      });
+    }
+
+    async function loadRecords() {
+      refreshButton.disabled = true;
+      errorTip.hidden = true;
+
+      try {
+        const response = await fetch("/admin/unresolved");
+        if (!response.ok) {
+          throw new Error(`请求失败（HTTP ${response.status}）`);
+        }
+
+        const records = await response.json();
+        renderSummary(records);
+        renderTable(records);
+      } catch (error) {
+        errorTip.textContent = `加载失败：${error.message}`;
+        errorTip.hidden = false;
+      } finally {
+        refreshButton.disabled = false;
+      }
+    }
+
+    refreshButton.addEventListener("click", loadRecords);
+    loadRecords();
+  </script>
+</body>
+</html>

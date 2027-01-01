@@ -8,8 +8,9 @@
     :root {
       --primary: #0E6E62;
       --primary-dark: #0b5a50;
-      --border: #c7ded8;
+      --border: #d5e5e1;
       --muted: #68807a;
+      --bg: #edf4f2;
     }
 
     * {
@@ -19,50 +20,192 @@
     body {
       margin: 0;
       min-height: 100vh;
+      padding: 24px 16px;
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: 32px 16px;
-      background: #edf4f2;
+      background: var(--bg);
       color: #1c2b28;
       font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
     }
 
-    .page {
-      width: min(780px, 100%);
+    button,
+    select,
+    input {
+      font-family: inherit;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      height: min(760px, calc(100vh - 48px));
+      min-height: 560px;
+      display: flex;
+      overflow: hidden;
       background: #ffffff;
       border-radius: 20px;
       box-shadow: 0 18px 50px rgba(14, 110, 98, 0.14);
+    }
+
+    .sidebar {
+      width: 270px;
+      flex-shrink: 0;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f4faf8;
+      border-right: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      color: var(--primary-dark);
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .admin-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--primary);
+    text-decoration: none;
+    }
+
+    .admin-link:hover {
+      text-decoration: underline;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #user-select {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+      font-size: 14px;
+    }
+
+    .new-chat {
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .new-chat:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .history-title {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .conversation-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .conversation-item {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1c2b28;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .conversation-item:hover {
+      border-color: var(--border);
+    }
+
+    .conversation-item.active {
+      background: #e3f3ef;
+      border-color: #bfe0d8;
+      color: var(--primary-dark);
+    }
+
+    .conversation-title {
+      font-size: 14px;
+      font-weight: 600;
       overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .conversation-time {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .empty-tip {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .chat {
+      flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
     }
 
-    header {
-      padding: 24px 28px;
+    .chat-header {
+      padding: 20px 26px;
       background: linear-gradient(135deg, #0E6E62, #169383);
       color: #ffffff;
     }
 
-    header h1 {
-      margin: 0 0 6px;
-      font-size: 24px;
+    .chat-header h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
     }
 
-    header p {
+    .chat-header p {
       margin: 0;
-      font-size: 14px;
+      font-size: 13px;
       opacity: 0.88;
     }
 
     .messages {
-      height: 430px;
-      padding: 24px 28px;
+      flex: 1;
+      min-height: 0;
       overflow-y: auto;
-      background: #f7faf9;
+      padding: 22px 26px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
+      background: #f7faf9;
     }
 
     .message {
@@ -81,7 +224,7 @@
     }
 
     .bubble {
-      padding: 12px 16px;
+      padding: 11px 15px;
       border-radius: 16px;
       font-size: 15px;
       line-height: 1.65;
@@ -101,30 +244,35 @@
       border-bottom-left-radius: 4px;
     }
 
-    .error .bubble {
+    .assistant.error .bubble {
       background: #fff5f3;
       border-color: #f0c2bd;
       color: #a43a2d;
     }
 
+    .bubble.pending {
+      color: var(--muted);
+      font-style: italic;
+    }
+
     .meta {
-      margin-top: 6px;
+      margin-top: 5px;
       font-size: 12px;
       color: var(--muted);
     }
 
     .suggestions {
-      padding: 12px 28px;
-      background: #ffffff;
-      border-top: 1px solid #e8f0ed;
+      padding: 10px 26px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      background: #ffffff;
+      border-top: 1px solid #e8f0ed;
     }
 
     .chip {
       padding: 8px 12px;
-      border: 1px solid var(--border);
+      border: 1px solid #c7ded8;
       border-radius: 999px;
       background: #f2f9f7;
       color: var(--primary);
@@ -137,16 +285,17 @@
     }
 
     .composer {
-      padding: 16px 28px 24px;
-      background: #ffffff;
+      padding: 14px 26px 20px;
       display: flex;
       gap: 10px;
+      background: #ffffff;
     }
 
     .composer input {
       flex: 1;
+      min-width: 0;
       padding: 12px 14px;
-      border: 1px solid var(--border);
+      border: 1px solid #c7ded8;
       border-radius: 12px;
       font-size: 15px;
       outline: none;
@@ -167,69 +316,157 @@
       cursor: pointer;
     }
 
-    .composer button:hover {
+    .composer button:hover:not(:disabled) {
       background: var(--primary-dark);
     }
 
-    .composer button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    @media (max-width: 560px) {
-      .messages {
-        height: 52vh;
-        padding: 18px;
+    @media (max-width: 760px) {
+      body {
+        padding: 0;
       }
 
-      header,
-      .suggestions,
-      .composer {
-        padding-left: 18px;
-        padding-right: 18px;
+      .app {
+        width: 100%;
+        height: auto;
+        min-height: 100vh;
+        border-radius: 0;
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        max-height: 220px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .conversation-list {
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+
+      .conversation-item {
+        min-width: 150px;
+      }
+
+      .messages {
+        height: 50vh;
       }
 
       .message {
         max-width: 92%;
       }
+
+      .chat-header,
+      .messages,
+      .suggestions,
+      .composer {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="page">
-    <header>
-      <h1>校园服务问答助手</h1>
-      <p>基于《校园服务常见问题》资料回答</p>
-    </header>
-
-    <section id="messages" class="messages">
-      <div class="message assistant">
-        <div class="bubble">你好，可以问我图书馆、机房、校园网和办公时间的问题。</div>
+  <main class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>校园服务问答助手</h1>
+        <p>带历史记录的 RAG 问答</p>
+        <a class="admin-link" href="/admin">管理后台：未解决问题 →</a>
       </div>
+
+      <label class="field-label" for="user-select">当前用户（演示）</label>
+      <select id="user-select"></select>
+
+      <button id="new-chat-button" class="new-chat" type="button">＋ 新建会话</button>
+
+      <p class="history-title">历史会话</p>
+      <div id="conversation-list" class="conversation-list"></div>
+    </aside>
+
+    <section class="chat">
+      <header class="chat-header">
+        <h2 id="conversation-title">新对话</h2>
+        <p id="conversation-subtitle">正在加载用户与会话…</p>
+      </header>
+
+      <section id="messages" class="messages"></section>
+
+      <div class="suggestions">
+        <button type="button" class="chip">图书馆周末几点开门？</button>
+        <button type="button" class="chip">借的书最晚多久要还？</button>
+        <button type="button" class="chip">图书馆可以带饮料进去吗？</button>
+      </div>
+
+      <form id="ask-form" class="composer">
+        <input
+          id="question-input"
+          type="text"
+          placeholder="请输入问题，例如：校园网密码忘了怎么办？"
+          autocomplete="off"
+        >
+        <button id="ask-button" type="submit">提问</button>
+      </form>
     </section>
-
-    <div class="suggestions">
-      <button type="button" class="chip">图书馆周末几点开门？</button>
-      <button type="button" class="chip">借的书最晚多久要还？</button>
-      <button type="button" class="chip">图书馆可以带饮料进去吗？</button>
-    </div>
-
-    <form id="ask-form" class="composer">
-      <input
-        id="question-input"
-        type="text"
-        placeholder="请输入问题，例如：校园网密码忘了怎么办？"
-        autocomplete="off"
-      >
-      <button id="ask-button" type="submit">提问</button>
-    </form>
   </main>
 
   <script>
-    const form = document.getElementById("ask-form");
-    const input = document.getElementById("question-input");
-    const button = document.getElementById("ask-button");
+    const userSelect = document.getElementById("user-select");
+    const newChatButton = document.getElementById("new-chat-button");
+    const conversationList = document.getElementById("conversation-list");
+    const conversationTitleEl = document.getElementById("conversation-title");
+    const conversationSubtitleEl = document.getElementById("conversation-subtitle");
     const messages = document.getElementById("messages");
+    const form = document.getElementById("ask-form");
+    const questionInput = document.getElementById("question-input");
+    const askButton = document.getElementById("ask-button");
+
+    const STATUS_LABELS = {
+      answered: "已回答",
+      insufficient_info: "资料不足",
+      no_match: "未匹配资料",
+      error: "系统异常",
+    };
+
+    let conversations = [];
+    let currentUserId = null;
+    let currentConversationId = null;
+    let isBusy = false;
+
+    function formatTime(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) {
+        return "";
+      }
+      return date.toLocaleString("zh-CN", {
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    async function requestJson(url, options = {}) {
+      const response = await fetch(url, options);
+      let data = null;
+
+      try {
+        data = await response.json();
+      } catch (error) {
+        data = null;
+      }
+
+      if (!response.ok) {
+        const detail = data && typeof data.detail === "string"
+          ? data.detail
+          : `请求失败（HTTP ${response.status}）`;
+        throw new Error(detail);
+      }
+
+      return data;
+    }
 
     function addMessage(role, text, metaText = "") {
       const wrapper = document.createElement("div");
@@ -251,61 +488,315 @@
       messages.scrollTop = messages.scrollHeight;
     }
 
-    async function askQuestion(question) {
-      if (button.disabled) {
+    function addPendingMessage() {
+      const wrapper = document.createElement("div");
+      wrapper.className = "message assistant";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble pending";
+      bubble.textContent = "思考中...";
+      wrapper.appendChild(bubble);
+
+      messages.appendChild(wrapper);
+      messages.scrollTop = messages.scrollHeight;
+      return wrapper;
+    }
+
+    function clearMessages() {
+      messages.innerHTML = "";
+    }
+
+    function renderAnswer(record) {
+      let role = "assistant";
+      let text = record.answer;
+
+      if (record.status === "error" || !text) {
+        role = "assistant error";
+        text = "模型服务暂时不可用，本次没有生成回答。";
+      }
+
+      const sourceText = record.source
+        ? `来源：${record.source}`
+        : "来源：无匹配资料";
+      const statusText = STATUS_LABELS[record.status] || record.status;
+
+      addMessage(
+        role,
+        text,
+        `${sourceText} · 检索分数：${record.score} · ${statusText}`
+      );
+    }
+
+    function renderConversationList() {
+      conversationList.innerHTML = "";
+
+      if (conversations.length === 0) {
+        const tip = document.createElement("p");
+        tip.className = "empty-tip";
+        tip.textContent = "还没有历史会话，直接提问就会自动创建。";
+        conversationList.appendChild(tip);
         return;
       }
 
-      addMessage("user", question);
-      button.disabled = true;
-      button.textContent = "回答中...";
+      conversations.forEach((conversation) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "conversation-item";
+        if (conversation.id === currentConversationId) {
+          item.classList.add("active");
+        }
 
-      try {
-        const response = await fetch("/ask", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question: question }),
+        const title = document.createElement("span");
+        title.className = "conversation-title";
+        title.textContent = conversation.title;
+
+        const time = document.createElement("span");
+        time.className = "conversation-time";
+        time.textContent = formatTime(conversation.created_at);
+
+        item.appendChild(title);
+        item.appendChild(time);
+        item.addEventListener("click", () => {
+          if (!isBusy) {
+            openConversation(conversation.id).catch((error) => {
+              addMessage("assistant error", error.message);
+            });
+          }
         });
 
-        const data = await response.json();
+        conversationList.appendChild(item);
+      });
+    }
 
-        if (!response.ok) {
-          const detail = typeof data.detail === "string"
-            ? data.detail
-            : "请求参数有误。";
-          addMessage("assistant error", detail);
+    function startNewConversation() {
+      currentConversationId = null;
+      localStorage.removeItem("docqa_conversation_id");
+
+      conversationTitleEl.textContent = "新对话";
+      conversationSubtitleEl.textContent = "输入问题后会自动创建新会话并保存记录";
+
+      clearMessages();
+      addMessage(
+        "assistant",
+        "你好，可以问我图书馆、机房、校园网和办公时间的问题。"
+      );
+      renderConversationList();
+    }
+
+    async function openConversation(conversationId) {
+      currentConversationId = conversationId;
+      localStorage.setItem("docqa_conversation_id", String(conversationId));
+
+      const conversation = conversations.find(
+        (item) => item.id === conversationId
+      );
+
+      conversationTitleEl.textContent = conversation
+        ? conversation.title
+        : `会话 ${conversationId}`;
+      conversationSubtitleEl.textContent = conversation
+        ? `创建于 ${formatTime(conversation.created_at)}`
+        : "";
+
+      clearMessages();
+      renderConversationList();
+
+      try {
+        const records = await requestJson(
+          `/conversations/${conversationId}/records`
+        );
+
+        if (records.length === 0) {
+          addMessage("assistant", "这个会话还没有问答记录，直接提问即可。");
           return;
         }
 
-        const sourceText = data.source
-          ? `来源：${data.source}`
-          : "来源：无匹配资料";
-        const metaText = `${sourceText} · 检索分数：${data.score}`;
-
-        addMessage("assistant", data.answer, metaText);
+        records.forEach((record) => {
+          addMessage("user", record.question);
+          renderAnswer(record);
+        });
       } catch (error) {
-        addMessage("assistant error", "无法连接服务，请确认后端已经启动。");
-      } finally {
-        button.disabled = false;
-        button.textContent = "提问";
+        addMessage("assistant error", `加载历史记录失败：${error.message}`);
       }
     }
+
+    async function loadConversations() {
+      conversations = await requestJson(
+        `/users/${currentUserId}/conversations`
+      );
+      renderConversationList();
+    }
+
+    async function selectUser(userId) {
+      currentUserId = userId;
+      currentConversationId = null;
+      localStorage.setItem("docqa_user_id", String(userId));
+      userSelect.value = String(userId);
+
+      await loadConversations();
+
+      const savedConversationId = Number(
+        localStorage.getItem("docqa_conversation_id")
+      );
+      const savedConversation = conversations.find(
+        (item) => item.id === savedConversationId
+      );
+
+      if (savedConversation) {
+        await openConversation(savedConversation.id);
+      } else if (conversations.length > 0) {
+        await openConversation(conversations[0].id);
+      } else {
+        startNewConversation();
+      }
+    }
+
+    async function loadUsers() {
+      const users = await requestJson("/users");
+      userSelect.innerHTML = "";
+
+      users.forEach((user) => {
+        const option = document.createElement("option");
+        option.value = String(user.id);
+        option.textContent = user.username;
+        userSelect.appendChild(option);
+      });
+
+      if (users.length === 0) {
+        throw new Error("数据库里还没有用户");
+      }
+
+      const savedUserId = Number(localStorage.getItem("docqa_user_id"));
+      const defaultUser = users.find((user) => user.id === savedUserId)
+        || users[0];
+
+      userSelect.value = String(defaultUser.id);
+      await selectUser(defaultUser.id);
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      askButton.disabled = busy;
+      questionInput.disabled = busy;
+      userSelect.disabled = busy;
+      newChatButton.disabled = busy;
+      askButton.textContent = busy ? "回答中..." : "提问";
+    }
+
+    async function sendQuestion(question) {
+      if (isBusy || !currentUserId) {
+        return;
+      }
+
+      setBusy(true);
+      addMessage("user", question);
+      const pending = addPendingMessage();
+
+      try {
+        if (currentConversationId === null) {
+          const title = question.length > 24
+            ? `${question.slice(0, 24)}…`
+            : question;
+
+          const conversation = await requestJson("/conversations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              user_id: currentUserId,
+              title: title,
+            }),
+          });
+
+          currentConversationId = conversation.id;
+          localStorage.setItem(
+            "docqa_conversation_id",
+            String(conversation.id)
+          );
+          conversationTitleEl.textContent = conversation.title;
+          conversationSubtitleEl.textContent =
+            `创建于 ${formatTime(conversation.created_at)}`;
+        }
+
+        const record = await requestJson("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: question,
+            conversation_id: currentConversationId,
+          }),
+        });
+
+        pending.remove();
+        renderAnswer(record);
+
+        await loadConversations();
+
+        const current = conversations.find(
+          (item) => item.id === currentConversationId
+        );
+        if (current) {
+          conversationTitleEl.textContent = current.title;
+        }
+      } catch (error) {
+        pending.remove();
+        addMessage(
+          "assistant error",
+          error.message || "请求失败，请稍后重试。"
+        );
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    userSelect.addEventListener("change", async (event) => {
+      if (isBusy) {
+        userSelect.value = String(currentUserId);
+        return;
+      }
+
+      try {
+        await selectUser(Number(event.target.value));
+      } catch (error) {
+        addMessage("assistant error", `切换用户失败：${error.message}`);
+      }
+    });
+
+    newChatButton.addEventListener("click", () => {
+      if (!isBusy) {
+        startNewConversation();
+      }
+    });
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      const question = input.value.trim();
-      if (!question) {
+      const question = questionInput.value.trim();
+      if (!question || isBusy) {
         return;
       }
 
-      input.value = "";
-      await askQuestion(question);
+      questionInput.value = "";
+      await sendQuestion(question);
     });
 
     document.querySelectorAll(".chip").forEach((chip) => {
-      chip.addEventListener("click", () => askQuestion(chip.textContent));
+      chip.addEventListener("click", () => {
+        if (!isBusy) {
+          sendQuestion(chip.textContent);
+        }
+      });
     });
+
+    async function init() {
+      try {
+        await loadUsers();
+      } catch (error) {
+        clearMessages();
+        addMessage("assistant error", `初始化失败：${error.message}`);
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>
