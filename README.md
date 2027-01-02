@@ -12,6 +12,7 @@
 - 使用 `@cache` 缓存知识块，避免重复读取和切分
 - 关键词检索与 Embedding 语义检索
 - API 默认使用 Embedding 语义检索
+- 语义检索异常时自动降级到本地关键词检索
 - 只把检索到的资料交给模型，减少幻觉
 - 回答标注出处
 - 资料不足时返回固定拒答内容
@@ -35,7 +36,7 @@
 ### 工程化
 
 - FastAPI 接口 + Swagger 文档
-- 33 个单元测试，使用 `unittest.mock.patch` 隔离数据库和模型调用
+- 36 个单元测试，使用 `unittest.mock.patch` 隔离数据库、模型和检索调用
 - 10 道题的端到端评测脚本，包含可回答题和不可回答题
 - 独立的 SQL 建表和种子数据脚本
 - Git 版本管理
@@ -65,8 +66,9 @@ FastAPI  api.py
         ├── 用户与会话接口 ──→ history_service.py ──→ SQLAlchemy Session
         │                                              │
         ├── /ask 问答接口                               ▼
-        │      ├── retrieve.py                      关键词检索
-        │      ├── semantic_retrieve.py            Embedding 语义检索
+        │      ├── retrieve_with_fallback          检索入口
+        │      │      ├── semantic_retrieve.py     语义检索（优先）
+        │      │      └── retrieve.py              关键词检索（降级）
         │      ├── answer.py                        调用 qwen-plus
         │      │                                        │
         │      │                                        ▼
@@ -87,7 +89,11 @@ FastAPI  api.py
   ↓
 记录开始时间 started_at
   ↓
-检索最相关资料块
+调用 retrieve_with_fallback
+  ├─ 语义检索成功 → 使用语义结果
+  └─ 语义检索异常 → 改用关键词检索
+                    ├─ 关键词检索成功 → 使用关键词结果
+                    └─ 关键词检索也异常 → 保存 status=error → 返回 503
   ↓
 调用 qwen-plus
   ├─ 模型异常 → 保存 status=error、answer=None、answered_at=None → 返回 502
@@ -110,7 +116,7 @@ doc-qa-assistant/
 ├── static/
 │   ├── index.html             聊天界面（用户、会话历史、问答）
 │   └── admin.html             未解决问题管理台
-├── answer.py                  提示词、模型调用、命令行入口
+├── answer.py                  提示词、模型调用、检索降级、命令行入口
 ├── api.py                     FastAPI 接口
 ├── chunk_docs.py              Markdown 切块
 ├── retrieve.py                检索与打分
@@ -120,8 +126,9 @@ doc-qa-assistant/
 ├── history_service.py         会话与问答记录的增删查业务函数
 ├── evaluate.py                10 题端到端评测
 ├── test_retrieval.py          切块与检索单元测试（9 个）
-├── test_api.py                API 单元测试（19 个）
+├── test_api.py                API 单元测试（20 个）
 ├── test_semantic_retrieve.py  语义检索单元测试（5 个）
+├── test_fallback.py           检索降级单元测试（2 个）
 ├── compare_retrieval.py       关键词与语义检索对比脚本
 ├── embedding_check.py         Embedding 接口验证脚本
 ├── threshold_check.py         相似度阈值观察脚本
@@ -312,7 +319,7 @@ docker exec doc-qa-postgres psql -U docqa -d doc_qa -c "TRUNCATE qa_records, con
   "question": "图书馆周末几点开门？",
   "answer": "图书馆周末 9:00–18:00 开放。\n出处：图书馆",
   "source": "图书馆",
-  "score": 14,
+  "score": 0.8130,
   "status": "answered"
 }
 ```
@@ -323,6 +330,7 @@ docker exec doc-qa-postgres psql -U docqa -d doc_qa -c "TRUNCATE qa_records, con
 - 缺少 `question` 或 `conversation_id`：`422`
 - 会话不存在：`404`
 - 模型服务异常：`502`，同时数据库中保存一条 `status="error"` 的记录
+- 检索服务整体不可用：`503`，同时数据库中保存一条 `status="error"`、`answer=NULL`、`source=NULL`、`score=0` 的记录
 
 ## 检索方案
 
@@ -355,13 +363,16 @@ docker exec doc-qa-postgres psql -U docqa -d doc_qa -c "TRUNCATE qa_records, con
 ```text
 用户问题
   ↓
-Embedding 语义检索
-  ↓
-取最相关知识块
+优先调用 Embedding 语义检索
+  ├─ 成功 → 取最相关知识块
+  └─ 异常 → 改用本地关键词检索
+              ├─ 成功 → 取最相关知识块
+              └─ 异常 → 保存 error 记录并返回 503
   ↓
 交给 qwen-plus 判断并回答
   ↓
 资料不足时返回“资料中没有相关信息”
+```
 
 ## 评测
 
@@ -395,13 +406,14 @@ V2 的数据库改造保留了原有检索逻辑；后续 V3 接入 Embedding �
 .venv\Scripts\python.exe -m unittest discover -v
 ```
 
-当前共 33 个测试全部通过：
+当前共 36 个测试全部通过：
 
 - `test_retrieval.py`：9 个，覆盖 Markdown 切块、二元组、主题识别、排序、无关问题 0 分；
-- `test_api.py`：19 个，覆盖健康检查、提问与保存、状态判断、错误处理、用户列表、会话创建、历史查询、管理接口和异常状态码。
+- `test_api.py`：20 个，覆盖健康检查、提问与保存、状态判断、错误处理、用户列表、会话创建、历史查询、管理接口和异常状态码。
 - `test_semantic_retrieve.py`：5 个，覆盖余弦相似度、零向量、语义排序和浮点数比较。
+- `test_fallback.py`：2 个，覆盖语义检索成功时不降级，以及语义检索异常时自动切换到关键词检索。
 
-单元测试不依赖真实数据库和模型：通过 `unittest.mock.patch` 替换数据库函数和模型调用，运行时间约 0.1 秒。
+单元测试不依赖真实数据库、模型和检索接口：通过 `unittest.mock.patch` 替换数据库函数、模型调用和检索调用，运行时间约 0.1 秒。
 
 ## 开发辅助脚本
 
@@ -418,6 +430,7 @@ V2 的数据库改造保留了原有检索逻辑；后续 V3 接入 Embedding �
 - 管理后台和 `/admin/unresolved` 接口目前没有管理员权限控制；
 - 知识库只有一份虚构文档，不能代表真实企业文档规模；
 - 关键词检索依赖人工主题词表；语义检索仍可能把相似但无答案的问题判为相关；
+- 当前降级记录只通过控制台打印，尚未接入结构化日志和监控告警；
 - 只取 Top-1 知识块交给模型；
 - 尚无数据库迁移工具（如 Alembic），表结构由 SQL 脚本手动管理；
 - 数据保存在本地 Docker 容器中，删掉容器会丢失数据（可用 SQL 脚本重建）；

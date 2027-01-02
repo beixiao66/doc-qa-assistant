@@ -43,7 +43,7 @@ class TestQaApi(unittest.TestCase):
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
     @patch("api.answer_question")
-    @patch("api.retrieve_best_chunk_semantic")
+    @patch("api.retrieve_with_fallback")
     def test_ask_returns_answer_and_source(
             self,
             mock_retrieve,
@@ -91,7 +91,7 @@ class TestQaApi(unittest.TestCase):
 
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
-    @patch("api.retrieve_best_chunk_semantic")
+    @patch("api.retrieve_with_fallback")
     def test_ask_saves_no_match_record(
             self,
             mock_retrieve,
@@ -135,7 +135,7 @@ class TestQaApi(unittest.TestCase):
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
     @patch("api.answer_question")
-    @patch("api.retrieve_best_chunk_semantic")
+    @patch("api.retrieve_with_fallback")
     def test_ask_trims_question_before_answering(
             self,
             mock_retrieve,
@@ -199,7 +199,7 @@ class TestQaApi(unittest.TestCase):
     @patch("api.save_qa_record")
     @patch("api.get_conversation")
     @patch("api.answer_question", side_effect=RuntimeError("timeout"))
-    @patch("api.retrieve_best_chunk_semantic")
+    @patch("api.retrieve_with_fallback")
     def test_ask_saves_error_record_when_model_fails(
         self,
         mock_retrieve,
@@ -412,6 +412,42 @@ class TestQaApi(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("未解决问题管理台", response.text)
+
+    @patch("api.save_qa_record")
+    @patch("api.get_conversation")
+    @patch(
+        "api.retrieve_with_fallback",
+        side_effect=RuntimeError("检索不可用"),
+    )
+    def test_ask_saves_error_record_when_retrieval_fails(
+        self,
+        mock_retrieve,
+        mock_get_conversation,
+        mock_save_record,
+    ):
+        mock_get_conversation.return_value = {"id": 1}
+        mock_save_record.return_value = {"id": 103}
+
+        response = self.client.post(
+            "/ask",
+            json={
+                "question": "图书馆周末几点开门？",
+                "conversation_id": 1,
+            },
+        )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json(),
+            {"detail": "检索服务暂时不可用，请稍后重试"},
+        )
+
+        saved = mock_save_record.call_args.kwargs
+        self.assertEqual(saved["status"], "error")
+        self.assertIsNone(saved["answer"])
+        self.assertIsNone(saved["source"])
+        self.assertEqual(saved["score"], 0)
+        self.assertIsNone(saved["answered_at"])
 
 if __name__ == "__main__":
     unittest.main()

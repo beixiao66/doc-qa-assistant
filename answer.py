@@ -55,6 +55,14 @@ def retrieve_best_chunk_semantic(question):
     ranked = rank_chunks_semantic(question)
     return ranked[0]
 
+def retrieve_with_fallback(question):
+    try:
+        return retrieve_best_chunk_semantic(question)
+    except Exception as error:
+        print(f"语义检索失败，改用关键词检索：{error}")
+        return retrieve_best_chunk(question)
+
+
 def answer_question(question, retrieval=None):
     if retrieval is None:
         retrieval = retrieve_best_chunk(question)
@@ -89,7 +97,7 @@ def main():
             print("问题不能为空。")
             continue
 
-        retrieval = retrieve_best_chunk(question)
+        retrieval = retrieve_with_fallback(question)
         best_score, best_chunk = retrieval
 
         print(f"检索结果：{best_chunk['title']}（{best_score} 分）")

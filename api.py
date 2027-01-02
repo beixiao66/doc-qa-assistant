@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from answer import (
     answer_question,
-    retrieve_best_chunk_semantic,
+    retrieve_with_fallback,
 )
 from history_service import (
     create_conversation,
@@ -110,7 +110,26 @@ def ask(request: AskRequest):
 
     started_at = datetime.now(timezone.utc)
 
-    retrieval = retrieve_best_chunk_semantic(question)
+    started_at = datetime.now(timezone.utc)
+
+    try:
+        retrieval = retrieve_with_fallback(question)
+    except Exception as error:
+        save_qa_record(
+            conversation_id=request.conversation_id,
+            question=question,
+            answer=None,
+            source=None,
+            score=0,
+            status="error",
+            created_at=started_at,
+            answered_at=None,
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="检索服务暂时不可用，请稍后重试",
+        ) from error
+
     best_score, best_chunk = retrieval
     source = best_chunk["title"] if best_score > 0 else None
 
